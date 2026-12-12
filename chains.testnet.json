@@ -79,22 +79,28 @@
     }
   },
   {
-    "id": "noble-testnet",
+    "id": "injective-testnet",
     "type": "testnet",
-    "name": "Noble Grand Testnet",
-    "chainId": "grand-1",
-    "prefix": "noble",
-    "denom": "uusdc",
-    "display": "USDC.n",
-    "decimals": 6,
-    "coinType": 118,
-    "logo": "/logos/noble.png",
-    "rpc": "https://noble-testnet-rpc.polkachu.com",
-    "lcd": "https://noble-testnet-api.polkachu.com",
+    "name": "Injective Testnet",
+    "chainId": "injective-888",
+    "prefix": "inj",
+    "denom": "inj",
+    "display": "INJ",
+    "decimals": 18,
+    "coinType": 60,
+    "logo": "/logos/injective.png",
+    "rpc": "https://testnet.sentry.tm.injective.network:443",
+    "rpcFallbacks": [
+      "https://injective-testnet-rpc.polkachu.com"
+    ],
+    "lcd": "https://testnet.sentry.lcd.injective.network:443",
+    "lcdFallbacks": [
+      "https://injective-testnet-api.polkachu.com"
+    ],
     "gasPriceStep": {
-      "low": 0.01,
-      "average": 0.025,
-      "high": 0.05
+      "low": 500000000,
+      "average": 1000000000,
+      "high": 1500000000
     }
   },
   {
