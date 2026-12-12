@@ -6,8 +6,14 @@ import { fetchWithFallback } from '../lib.js';
 
 const FAUCET_API = import.meta.env.VITE_FAUCET_API || 'https://faucet.luxaecosystem.xyz/api/faucet/provider';
 const FAUCET_PAYOUTS_API = `${FAUCET_API}/payouts`;
-const FAUCET_POOL_ADDR = 'cosmos12xacdgeg0futlfywwv265e0mpx8e8mmagz8g42';
-const CLAIM_AMOUNT = '0.2 ATOM (200,000 uatom)';
+
+const FAUCET_POOL_BY_CHAIN = {
+  provider: 'cosmos12xacdgeg0futlfywwv265e0mpx8e8mmagz8g42',
+  'osmo-test-5': 'osmo12xacdgeg0futlfywwv265e0mpx8e8mmaqe5crc',
+  'mocha-4': 'celestia12xacdgeg0futlfywwv265e0mpx8e8mmaegkc08',
+  'grand-1': 'noble12xacdgeg0futlfywwv265e0mpx8e8mmaqpjqdy',
+  'pion-1': 'neutron12xacdgeg0futlfywwv265e0mpx8e8mmavaw20d',
+};
 
 function formatTimeAgo(timestamp) {
   if (!timestamp) return '';
@@ -31,7 +37,9 @@ export default function FaucetPage({ chain }) {
   const [poolError, setPoolError] = useState('');
   const [payouts, setPayouts] = useState([]);
 
-  const isSupported = chain?.chainId === 'provider';
+  const poolAddr = FAUCET_POOL_BY_CHAIN[chain?.chainId] || '';
+  const isSupported = chain?.type === 'testnet' && Boolean(poolAddr);
+  const claimLabel = `0.2 ${chain?.display || 'TOKEN'} (200,000 ${chain?.denom || ''})`;
 
   useEffect(() => {
     setAddress(acct?.address?.startsWith(`${chain.prefix}1`) ? acct.address : '');
@@ -43,7 +51,7 @@ export default function FaucetPage({ chain }) {
     setPoolBalance(null);
     setPoolError('');
 
-    fetchWithFallback(chain, 'lcd', `/cosmos/bank/v1beta1/balances/${FAUCET_POOL_ADDR}`, {
+    fetchWithFallback(chain, 'lcd', `/cosmos/bank/v1beta1/balances/${poolAddr}`, {
       signal: controller.signal,
     })
       .then(async response => {
@@ -53,9 +61,9 @@ export default function FaucetPage({ chain }) {
       .then(data => {
         if (controller.signal.aborted) return;
         const balance = data?.balances?.find(item => item.denom === chain.denom);
-        const atoms = balance ? Number(balance.amount) / 10 ** chain.decimals : 0;
-        if (!Number.isFinite(atoms)) throw new Error('The faucet balance is invalid.');
-        setPoolBalance(`${atoms.toFixed(2)} ${chain.display}`);
+        const amount = balance ? Number(balance.amount) / 10 ** chain.decimals : 0;
+        if (!Number.isFinite(amount)) throw new Error('The faucet balance is invalid.');
+        setPoolBalance(`${amount.toFixed(2)} ${chain.display}`);
       })
       .catch(fetchError => {
         if (fetchError.name !== 'AbortError' && !controller.signal.aborted) {
@@ -63,7 +71,9 @@ export default function FaucetPage({ chain }) {
         }
       });
 
-    fetch(FAUCET_PAYOUTS_API, { signal: controller.signal })
+    fetch(`${FAUCET_PAYOUTS_API}?chain_id=${encodeURIComponent(chain.chainId)}`, {
+      signal: controller.signal,
+    })
       .then(res => (res.ok ? res.json() : null))
       .then(data => {
         if (!controller.signal.aborted && Array.isArray(data?.payouts)) {
@@ -73,7 +83,7 @@ export default function FaucetPage({ chain }) {
       .catch(() => {});
 
     return () => controller.abort();
-  }, [chain, chain.id, chain.decimals, chain.denom, chain.display, isSupported, result]);
+  }, [chain, chain.id, chain.chainId, chain.decimals, chain.denom, chain.display, isSupported, poolAddr, result]);
 
   async function handleClaim(event) {
     event.preventDefault();
@@ -82,7 +92,7 @@ export default function FaucetPage({ chain }) {
 
     const target = address.trim();
     if (!isSupported) {
-      setError('The faucet is available only on Cosmos Provider Testnet.');
+      setError('The faucet is available only on supported Testnet networks.');
       return;
     }
     if (!target.startsWith(`${chain.prefix}1`)) {
@@ -95,7 +105,7 @@ export default function FaucetPage({ chain }) {
       const response = await fetch(FAUCET_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: target }),
+        body: JSON.stringify({ address: target, chain_id: chain.chainId }),
       });
       let data;
       try {
@@ -123,7 +133,7 @@ export default function FaucetPage({ chain }) {
         : '';
       setResult({
         address: typeof data?.address === 'string' ? data.address : target,
-        amount: data?.display_amount || (data?.amount == null ? CLAIM_AMOUNT : String(data.amount)),
+        amount: data?.display_amount || claimLabel,
         chainId: typeof data?.chain_id === 'string' ? data.chain_id : chain.chainId,
         txHash: txHashValue,
       });
@@ -140,14 +150,14 @@ export default function FaucetPage({ chain }) {
       <div className="faucet-card">
         <div className="faucet-head">
           <span className="faucet-logo-mark" aria-label={`${chain.display} testnet`}>
-            <img src="/logos/cosmoshub.png" alt={`${chain.display} logo`} />
+            <img src={chain.logo || '/logos/cosmoshub.png'} alt={`${chain.display} logo`} />
             <span className="faucet-logo-status" title="Testnet" />
           </span>
           <div>
-            <span className="faucet-tag">Cosmos ICS Testnet · provider</span>
-            <h2>Provider Testnet Faucet</h2>
+            <span className="faucet-tag">{chain.name} · {chain.chainId}</span>
+            <h2>{chain.name} Faucet</h2>
             <p className="muted">
-              Request <strong>0.2 ATOM (200,000 uatom)</strong> to test validators and consumer chains in the LUXA ecosystem.
+              Request <strong>{claimLabel}</strong> to test validators and IBC transfers in the LUXA ecosystem.
             </p>
           </div>
         </div>
@@ -156,7 +166,7 @@ export default function FaucetPage({ chain }) {
           <strong>Network status</strong>
           <p>
             <span className="faucet-legend-dot is-testnet" aria-hidden="true" />
-            <span><b>Yellow circle (Testnet):</b> indicates the provider test network. Distributed tokens are for testing only and cannot be transferred to the live network.</span>
+            <span><b>Yellow circle (Testnet):</b> indicates the test network. Distributed tokens are for testing only and cannot be transferred to the live network.</span>
           </p>
           <p>
             <span className="faucet-legend-dot is-mainnet" aria-hidden="true" />
@@ -187,19 +197,19 @@ export default function FaucetPage({ chain }) {
             )}
 
             <form className="faucet-form" onSubmit={handleClaim}>
-              <label htmlFor="faucet-address">Wallet address (cosmos1...)</label>
+              <label htmlFor="faucet-address">Wallet address ({chain.prefix}1...)</label>
               <input
                 id="faucet-address"
                 value={address}
                 onChange={event => setAddress(event.target.value)}
-                placeholder="cosmos1..."
+                placeholder={`${chain.prefix}1...`}
                 autoComplete="off"
                 spellCheck="false"
                 disabled={loading}
                 required
               />
               <button type="submit" disabled={loading || !address.trim()}>
-                <Droplets size={16} /> {loading ? 'Sending request...' : 'Request 0.2 ATOM (Testnet)'}
+                <Droplets size={16} /> {loading ? 'Sending request...' : `Request 0.2 ${chain.display} (Testnet)`}
               </button>
             </form>
 
@@ -268,7 +278,7 @@ export default function FaucetPage({ chain }) {
                           >
                             {item.source || 'Web'}
                           </span>
-                          <strong>{item.amount || '0.2 ATOM'}</strong>
+                          <strong>{item.amount || `0.2 ${chain.display}`}</strong>
                           <span className="muted" style={{ fontSize: '0.78rem' }}>
                             {formatTimeAgo(item.timestamp)}
                           </span>
