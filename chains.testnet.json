@@ -41,11 +41,11 @@
     "logo": "/logos/osmosis.png",
     "rpc": "https://rpc.osmotest5.osmosis.zone",
     "rpcFallbacks": [
-      "https://osmosis-testnet-rpc.polkachu.com"
+      "https://testnet-rpc.osmosis.zone"
     ],
     "lcd": "https://lcd.osmotest5.osmosis.zone",
     "lcdFallbacks": [
-      "https://osmosis-testnet-api.polkachu.com"
+      "https://testnet-rest.osmosis.zone"
     ],
     "gasPriceStep": {
       "low": 0.01,
