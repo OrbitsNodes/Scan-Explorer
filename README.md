@@ -35,7 +35,7 @@ npm run dev
 
 ```bash
 npm run typecheck                  # Verify TypeScript types (tsc --noEmit)
-python scripts/validate_chains.py  # Validate chains.json schema, logos, and endpoints
+python scripts/validate_chains.py  # Validate mainnet/testnet chain schemas, logos, and endpoints
 ```
 
 ## Build and deploy
@@ -51,7 +51,7 @@ LCD and RPC servers must send CORS headers (`Access-Control-Allow-Origin`) or th
 
 ## Add another network
 
-Open `chains.json` and add one object for each distinct blockchain, matching the `Chain` interface in `src/types/chain.ts`. Do not add duplicate entries for validators or endpoint providers; for example, LUXA (`luxa-1`) must have one network entry:
+Add one object for each distinct blockchain, matching the `Chain` interface in `src/types/chain.ts`. Put mainnets in `chains.json` and testnets in `chains.testnet.json`. Do not add duplicate entries for validators or endpoint providers; for example, LUXA (`luxa-1`) must have one network entry:
 
 ```json
 {
@@ -69,12 +69,12 @@ Open `chains.json` and add one object for each distinct blockchain, matching the
 }
 ```
 
-Replace the example values with the network's details and add its logo to `public/logos/`. Set `"type"` to `"testnet"` to show the network in the Testnet tab. Each chain entry has one primary `lcd` and `rpc` URL and may include ordered `lcdFallbacks` and `rpcFallbacks` arrays. The explorer retries these endpoints on network errors, timeouts, HTTP 429, and server errors, then remembers the last healthy endpoint for the session. Add validator/provider names and their public LUXA RPC/REST endpoints to `public/contributors.json` instead; use only `name`, `role`, `github`, and `contribution`, as in the existing entries.
+Replace the example values with the network's details and add its logo to `public/logos/`. Entries in `chains.testnet.json` must use `"type": "testnet"`; entries in `chains.json` are for mainnets. Each chain entry has one primary `lcd` and `rpc` URL and may include ordered `lcdFallbacks` and `rpcFallbacks` arrays. The explorer retries these endpoints on network errors, timeouts, HTTP 429, and server errors, then remembers the last healthy endpoint for the session. Add validator/provider names and their public LUXA RPC/REST endpoints to `public/contributors.json` instead; use only `name`, `role`, `github`, and `contribution`, as in the existing entries.
 
 ### Adding a Chain Logo
 
 1. Place a square logo image (`PNG` or `SVG`, recommended `128x128` or `192x192`) inside `public/logos/` (e.g. `public/logos/osmosis.png`).
-2. Set `"logo": "/logos/<filename>"` on your chain object in `chains.json`.
+2. Set `"logo": "/logos/<filename>"` on your chain object in the appropriate chain configuration file.
 3. If a token logo is missing or fails to load in the DeFi Hub, the token badge falls back to the asset's initials.
 
 ## Roadmap

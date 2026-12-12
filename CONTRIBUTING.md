@@ -13,20 +13,21 @@ Thank you for contributing to open-source, zero-backend infrastructure for the *
 
 ## Ways to Contribute
 
-### 1. Add a Blockchain (`chains.json`) — New Chains Only
+### 1. Add a Blockchain (`chains.json` / `chains.testnet.json`) — New Chains Only
 
 - **Only non-existing blockchains are accepted.** Duplicate chains, validator-branded copies, or extra entries for an already-listed network will be rejected. For LUXA, keep a single `luxa-1` entry.
 - **Follow the unified integration model:** every chain uses the exact same `Chain` and `Asset` schema (`src/types/chain.ts`) and standard card layout. Do not add custom visual overrides, promotional badges, or self-promotion to stand out — all networks are presented equally.
-- `chains.json` supports one primary LCD (`lcd`) and RPC (`rpc`) endpoint per chain, plus optional ordered `lcdFallbacks` and `rpcFallbacks` arrays. The explorer tries these endpoints in order and remembers the last healthy endpoint for the current session.
+- Keep mainnets in `chains.json` and testnets in `chains.testnet.json`; every entry uses the shared `Chain` schema. Testnet entries must set `"type": "testnet"`.
+- Each chain file supports one primary LCD (`lcd`) and RPC (`rpc`) endpoint per chain, plus optional ordered `lcdFallbacks` and `rpcFallbacks` arrays. The explorer tries these endpoints in order and remembers the last healthy endpoint for the current session.
 - Place square, transparent PNG or SVG logos (`128x128` or `256x256`) inside `public/logos/<network-id>.png`.
-- Set `"type"` accurately to `"mainnet"` or `"testnet"`.
+- Set `"type"` accurately to `"mainnet"` or `"testnet"` for the selected file.
 - Ensure endpoints return valid `Access-Control-Allow-Origin` headers, as all queries execute directly from the user's browser.
 
 ### 2. Add Validator or RPC Provider Details (`public/contributors.json`)
 
 - Add validator and community-provider details only to `public/contributors.json`; these entries do not create network cards.
 - **Keep everyone equal (unified card model):** use only the four standard fields (`name`, `role`, `github`, and `contribution`). Describe your collaboration concisely (e.g., `LUXA-1 validator & public RPC/REST infrastructure`) **without raw URLs, promotional links, or custom formatting** — every contributor card uses the exact same unified layout and GitHub avatar.
-- Do not add a separate `chains.json` entry for a provider. Public RPC/LCD endpoints for an existing chain can be proposed as fallback endpoints in `chains.json` if needed, while contributor recognition stays uniform in `public/contributors.json`.
+- Do not add a separate chain entry for a provider. Public RPC/LCD endpoints for an existing chain can be proposed as fallback endpoints in its chain configuration file if needed, while contributor recognition stays uniform in `public/contributors.json`.
 
 ### 3. TypeScript Migration & Code Modernization
 

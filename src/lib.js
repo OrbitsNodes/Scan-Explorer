@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import chains from '../chains.json';
+import mainnetChains from '../chains.json';
+import testnetChains from '../chains.testnet.json';
 
-export { chains };
+export const chains = [...mainnetChains, ...testnetChains];
 // C always points to the currently selected chain.
 export const C = { ...chains[0] };
 export const selectChain = id => {

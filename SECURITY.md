@@ -12,7 +12,7 @@ This document defines how to report security vulnerabilities privately, outlines
 
 **Do not open a public GitHub issue, pull request, or discussion for a suspected security vulnerability.**
 
-Please report all vulnerabilities affecting Scan Explorer, wallet signing integrations (Spider Vault / Keplr), RPC/LCD fallback handling, or `chains.json` validation privately through one of the following channels:
+Please report all vulnerabilities affecting Scan Explorer, wallet signing integrations (Spider Vault / Keplr), RPC/LCD fallback handling, or chain configuration validation privately through one of the following channels:
 
 - **GitHub Private Vulnerability Reporting:** Use the **"Report a vulnerability"** button under the **Security** tab of this repository.
 - **Email:** Contact the core security maintainers directly at **security@luxaecosystem.xyz**.
@@ -30,7 +30,7 @@ Submission of a report constitutes agreement to participate in **coordinated vul
 
 ### In Scope
 - Frontend source code (`src/`), transaction builders (`CosmosDeFiHub`, `@cosmjs/stargate` signing flows), and wallet connectors (`Spider Vault` / `Keplr`).
-- Endpoint configuration, fallback logic (`src/lib.js`), and validation scripts (`scripts/validate_chains.py`, `chains.json`).
+- Endpoint configuration, fallback logic (`src/lib.js`), and validation scripts (`scripts/validate_chains.py`, `chains.json`, `chains.testnet.json`).
 - Build and deployment configurations for `scan.luxaecosystem.xyz`.
 
 ### Out of Scope

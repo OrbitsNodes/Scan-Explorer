@@ -390,7 +390,7 @@ export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
             <a href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
               Contributing Guide
             </a>{' '}
-            and add an entry with <code>"type": "testnet"</code> to <code>chains.json</code>.
+            and add an entry with <code>"type": "testnet"</code> to <code>chains.testnet.json</code>.
           </p>
         </div>
       ) : (

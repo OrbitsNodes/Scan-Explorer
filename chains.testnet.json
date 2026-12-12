@@ -1,0 +1,125 @@
+[
+  {
+    "id": "cosmos-provider-testnet",
+    "type": "testnet",
+    "name": "Cosmos Provider Testnet",
+    "chainId": "provider",
+    "prefix": "cosmos",
+    "denom": "uatom",
+    "display": "ATOM",
+    "decimals": 6,
+    "coinType": 118,
+    "logo": "/logos/cosmoshub.png",
+    "rpc": "https://rpc.provider-sentry-01.hub-testnet.polypore.xyz",
+    "rpcFallbacks": [
+      "https://rpc.provider-sentry-02.hub-testnet.polypore.xyz",
+      "https://rpc-rs.cosmos.nodestake.top",
+      "https://cosmos-testnet-rpc.itrocket.net"
+    ],
+    "lcd": "https://rest.provider-sentry-01.hub-testnet.polypore.xyz",
+    "lcdFallbacks": [
+      "https://rest.provider-sentry-02.hub-testnet.polypore.xyz",
+      "https://api-rs.cosmos.nodestake.top",
+      "https://cosmos-testnet-api.itrocket.net"
+    ],
+    "gasPriceStep": {
+      "low": 0.01,
+      "average": 0.025,
+      "high": 0.04
+    }
+  },
+  {
+    "id": "osmosis-testnet",
+    "type": "testnet",
+    "name": "Osmosis Testnet",
+    "chainId": "osmo-test-5",
+    "prefix": "osmo",
+    "denom": "uosmo",
+    "display": "OSMO",
+    "decimals": 6,
+    "coinType": 118,
+    "logo": "/logos/osmosis.png",
+    "rpc": "https://rpc.osmotest5.osmosis.zone",
+    "rpcFallbacks": [
+      "https://osmosis-testnet-rpc.polkachu.com"
+    ],
+    "lcd": "https://lcd.osmotest5.osmosis.zone",
+    "lcdFallbacks": [
+      "https://osmosis-testnet-api.polkachu.com"
+    ],
+    "gasPriceStep": {
+      "low": 0.01,
+      "average": 0.025,
+      "high": 0.04
+    }
+  },
+  {
+    "id": "celestia-testnet",
+    "type": "testnet",
+    "name": "Celestia Mocha Testnet",
+    "chainId": "mocha-4",
+    "prefix": "celestia",
+    "denom": "utia",
+    "display": "TIA",
+    "decimals": 6,
+    "coinType": 118,
+    "logo": "/logos/celestia.png",
+    "rpc": "https://rpc-mocha.pops.one",
+    "rpcFallbacks": [
+      "https://celestia-testnet-rpc.polkachu.com"
+    ],
+    "lcd": "https://api-mocha.pops.one",
+    "lcdFallbacks": [
+      "https://celestia-testnet-api.polkachu.com"
+    ],
+    "gasPriceStep": {
+      "low": 0.01,
+      "average": 0.02,
+      "high": 0.1
+    }
+  },
+  {
+    "id": "noble-testnet",
+    "type": "testnet",
+    "name": "Noble Grand Testnet",
+    "chainId": "grand-1",
+    "prefix": "noble",
+    "denom": "uusdc",
+    "display": "USDC.n",
+    "decimals": 6,
+    "coinType": 118,
+    "logo": "/logos/noble.png",
+    "rpc": "https://noble-testnet-rpc.polkachu.com",
+    "lcd": "https://noble-testnet-api.polkachu.com",
+    "gasPriceStep": {
+      "low": 0.01,
+      "average": 0.025,
+      "high": 0.05
+    }
+  },
+  {
+    "id": "neutron-testnet",
+    "type": "testnet",
+    "name": "Neutron Pion Testnet",
+    "chainId": "pion-1",
+    "prefix": "neutron",
+    "denom": "untrn",
+    "display": "NTRN",
+    "decimals": 6,
+    "coinType": 118,
+    "logo": "/logos/neutron.png",
+    "rpc": "https://rpc-falcron.pion-1.ntrn.tech",
+    "rpcFallbacks": [
+      "https://neutron-testnet-rpc.polkachu.com"
+    ],
+    "lcd": "https://rest-falcron.pion-1.ntrn.tech",
+    "lcdFallbacks": [
+      "https://neutron-testnet-api.polkachu.com"
+    ],
+    "gasPriceStep": {
+      "low": 0.0053,
+      "average": 0.01,
+      "high": 0.025
+    }
+  }
+]

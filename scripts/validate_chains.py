@@ -31,63 +31,75 @@ def check_endpoint(url: str, timeout: int = 6) -> bool:
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    chains_path = root / "chains.json"
+    chain_files = (
+        (root / "chains.json", "mainnet"),
+        (root / "chains.testnet.json", "testnet"),
+    )
     public_dir = root / "public"
-
-    if not chains_path.exists():
-        print("ERROR: chains.json not found.")
-        return 1
-
-    try:
-        chains = json.loads(chains_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
-        print(f"ERROR: Invalid JSON in chains.json: {exc}")
-        return 1
-
-    if not isinstance(chains, list) or not chains:
-        print("ERROR: chains.json must be a non-empty list.")
-        return 1
-
     errors: list[str] = []
     seen_chain_ids: set[str] = set()
+    chain_groups: list[tuple[Path, str, list]] = []
 
-    for idx, chain in enumerate(chains):
-        if not isinstance(chain, dict):
-            errors.append(f"Item #{idx} is not an object.")
+    for chains_path, expected_type in chain_files:
+        if not chains_path.exists():
+            errors.append(f"{chains_path.name} not found.")
             continue
 
-        chain_label = chain.get("id") or f"index {idx}"
+        try:
+            chains = json.loads(chains_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"Invalid JSON in {chains_path.name}: {exc}")
+            continue
 
-        chain_id = chain.get("chainId")
-        if isinstance(chain_id, str) and chain_id.strip():
-            if chain_id in seen_chain_ids:
-                errors.append(f"[{chain_label}] Duplicate chainId '{chain_id}' is not allowed.")
-            else:
-                seen_chain_ids.add(chain_id)
+        if not isinstance(chains, list) or not chains:
+            errors.append(f"{chains_path.name} must be a non-empty list.")
+            continue
 
-        for field, expected_type in REQUIRED_FIELDS.items():
-            val = chain.get(field)
-            if field not in chain or not isinstance(val, expected_type) or (
-                expected_type is str and not val.strip()
-            ):
-                errors.append(
-                    f"[{chain_label}] Missing or invalid '{field}' (expected {expected_type.__name__})."
-                )
+        chain_groups.append((chains_path, expected_type, chains))
 
-        if isinstance(chain.get("decimals"), int) and chain["decimals"] < 0:
-            errors.append(f"[{chain_label}] 'decimals' cannot be negative.")
+    for chains_path, expected_type, chains in chain_groups:
+        for idx, chain in enumerate(chains):
+            if not isinstance(chain, dict):
+                errors.append(f"{chains_path.name} item #{idx} is not an object.")
+                continue
 
-        logo = chain.get("logo")
-        if isinstance(logo, str) and logo.startswith("/"):
-            logo_file = public_dir / logo.lstrip("/")
-            if not logo_file.exists():
-                errors.append(f"[{chain_label}] Logo file missing on disk: {logo}")
+            chain_label = chain.get("id") or f"index {idx}"
 
-        for endpoint_key in ("rpc", "lcd"):
-            url = chain.get(endpoint_key)
-            if isinstance(url, str) and url.startswith("http"):
-                if not check_endpoint(url):
-                    print(f"WARN [{chain_label}] {endpoint_key.upper()} unreachable right now: {url}")
+            chain_id = chain.get("chainId")
+            if isinstance(chain_id, str) and chain_id.strip():
+                if chain_id in seen_chain_ids:
+                    errors.append(f"[{chain_label}] Duplicate chainId '{chain_id}' is not allowed.")
+                else:
+                    seen_chain_ids.add(chain_id)
+
+            for field, field_type in REQUIRED_FIELDS.items():
+                val = chain.get(field)
+                if field not in chain or not isinstance(val, field_type) or (
+                    field_type is str and not val.strip()
+                ):
+                    errors.append(
+                        f"[{chain_label}] Missing or invalid '{field}' (expected {field_type.__name__})."
+                    )
+
+            if expected_type == "testnet" and chain.get("type") != "testnet":
+                errors.append(f"[{chain_label}] Chains in chains.testnet.json must have type 'testnet'.")
+            if expected_type == "mainnet" and chain.get("type") == "testnet":
+                errors.append(f"[{chain_label}] Testnets must be listed in chains.testnet.json.")
+
+            if isinstance(chain.get("decimals"), int) and chain["decimals"] < 0:
+                errors.append(f"[{chain_label}] 'decimals' cannot be negative.")
+
+            logo = chain.get("logo")
+            if isinstance(logo, str) and logo.startswith("/"):
+                logo_file = public_dir / logo.lstrip("/")
+                if not logo_file.exists():
+                    errors.append(f"[{chain_label}] Logo file missing on disk: {logo}")
+
+            for endpoint_key in ("rpc", "lcd"):
+                url = chain.get(endpoint_key)
+                if isinstance(url, str) and url.startswith("http"):
+                    if not check_endpoint(url):
+                        print(f"WARN [{chain_label}] {endpoint_key.upper()} unreachable right now: {url}")
 
     if errors:
         print("Validation failed:")
@@ -95,7 +107,15 @@ def main() -> int:
             print(f"  - {err}")
         return 1
 
-    print(f"OK: Validated {len(chains)} chains in chains.json.")
+    counts = {
+        chain_type: sum(len(chains) for _, group_type, chains in chain_groups if group_type == chain_type)
+        for chain_type in ("mainnet", "testnet")
+    }
+    print(
+        "OK: Validated "
+        f"{counts['mainnet']} mainnet and {counts['testnet']} testnet chains "
+        "in chains.json and chains.testnet.json."
+    )
     return 0
 
 
