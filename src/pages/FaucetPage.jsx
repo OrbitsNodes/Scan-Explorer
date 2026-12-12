@@ -11,7 +11,7 @@ const FAUCET_POOL_BY_CHAIN = {
   provider: 'cosmos12xacdgeg0futlfywwv265e0mpx8e8mmagz8g42',
   'osmo-test-5': 'osmo12xacdgeg0futlfywwv265e0mpx8e8mmaqe5crc',
   'mocha-4': 'celestia12xacdgeg0futlfywwv265e0mpx8e8mmaegkc08',
-  'grand-1': 'noble12xacdgeg0futlfywwv265e0mpx8e8mmaqpjqdy',
+  'injective-888': 'inj1x3h33mu3ky6mt7nytvew29j9pxxkxzfp6wmymh',
   'pion-1': 'neutron12xacdgeg0futlfywwv265e0mpx8e8mmavaw20d',
 };
 
