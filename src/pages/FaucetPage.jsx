@@ -5,8 +5,21 @@ import { useKeplr } from '../keplr.jsx';
 import { fetchWithFallback } from '../lib.js';
 
 const FAUCET_API = import.meta.env.VITE_FAUCET_API || 'https://faucet.luxaecosystem.xyz/api/faucet/provider';
+const FAUCET_PAYOUTS_API = `${FAUCET_API}/payouts`;
 const FAUCET_POOL_ADDR = 'cosmos12xacdgeg0futlfywwv265e0mpx8e8mmagz8g42';
-const CLAIM_AMOUNT = '0.1 ATOM (100,000 uatom)';
+const CLAIM_AMOUNT = '0.2 ATOM (200,000 uatom)';
+
+function formatTimeAgo(timestamp) {
+  if (!timestamp) return '';
+  const diffSec = Math.max(1, Math.floor((Date.now() - timestamp) / 1000));
+  if (diffSec < 60) return `${diffSec} s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} d ago`;
+}
 
 export default function FaucetPage({ chain }) {
   const { acct, setPicker } = useKeplr();
@@ -16,6 +29,7 @@ export default function FaucetPage({ chain }) {
   const [error, setError] = useState('');
   const [poolBalance, setPoolBalance] = useState(null);
   const [poolError, setPoolError] = useState('');
+  const [payouts, setPayouts] = useState([]);
 
   const isSupported = chain?.chainId === 'provider';
 
@@ -48,6 +62,15 @@ export default function FaucetPage({ chain }) {
           setPoolError(`Unable to load faucet balance: ${fetchError.message || 'unknown error'}`);
         }
       });
+
+    fetch(FAUCET_PAYOUTS_API, { signal: controller.signal })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!controller.signal.aborted && Array.isArray(data?.payouts)) {
+          setPayouts(data.payouts);
+        }
+      })
+      .catch(() => {});
 
     return () => controller.abort();
   }, [chain, chain.id, chain.decimals, chain.denom, chain.display, isSupported, result]);
@@ -100,7 +123,7 @@ export default function FaucetPage({ chain }) {
         : '';
       setResult({
         address: typeof data?.address === 'string' ? data.address : target,
-        amount: data?.amount == null ? CLAIM_AMOUNT : String(data.amount),
+        amount: data?.display_amount || (data?.amount == null ? CLAIM_AMOUNT : String(data.amount)),
         chainId: typeof data?.chain_id === 'string' ? data.chain_id : chain.chainId,
         txHash: txHashValue,
       });
@@ -124,7 +147,7 @@ export default function FaucetPage({ chain }) {
             <span className="faucet-tag">Cosmos ICS Testnet · provider</span>
             <h2>Provider Testnet Faucet</h2>
             <p className="muted">
-              Request <strong>0.1 ATOM (100,000 uatom)</strong> to test validators and consumer chains in the LUXA ecosystem.
+              Request <strong>0.2 ATOM (200,000 uatom)</strong> to test validators and consumer chains in the LUXA ecosystem.
             </p>
           </div>
         </div>
@@ -176,7 +199,7 @@ export default function FaucetPage({ chain }) {
                 required
               />
               <button type="submit" disabled={loading || !address.trim()}>
-                <Droplets size={16} /> {loading ? 'Sending request...' : 'Request 0.1 ATOM (Testnet)'}
+                <Droplets size={16} /> {loading ? 'Sending request...' : 'Request 0.2 ATOM (Testnet)'}
               </button>
             </form>
 
@@ -199,6 +222,68 @@ export default function FaucetPage({ chain }) {
                 </div>
               </div>
             )}
+
+            <div
+              className="faucet-payouts"
+              style={{
+                marginTop: '1.5rem',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                paddingTop: '1.25rem',
+              }}
+            >
+              <h3 style={{ margin: '0 0 0.75rem', fontSize: '1.05rem' }}>Recent payouts</h3>
+              {payouts.length === 0 ? (
+                <p className="muted" style={{ fontSize: '0.875rem' }}>No recent payouts yet.</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {payouts.map((item, idx) => {
+                    const cleanHash = typeof item.txhash === 'string' && /^[\da-f]{64}$/i.test(item.txhash)
+                      ? item.txhash.toUpperCase()
+                      : '';
+                    return (
+                      <div
+                        key={`${cleanHash || item.address}-${idx}`}
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.6rem',
+                          padding: '0.65rem 0',
+                          borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+                          fontSize: '0.85rem',
+                        }}
+                      >
+                        <span style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                          {item.address}
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginLeft: 'auto' }}>
+                          <span
+                            style={{
+                              padding: '0.15rem 0.6rem',
+                              borderRadius: '999px',
+                              border: '1px solid rgba(255, 255, 255, 0.16)',
+                              fontSize: '0.75rem',
+                            }}
+                          >
+                            {item.source || 'Web'}
+                          </span>
+                          <strong>{item.amount || '0.2 ATOM'}</strong>
+                          <span className="muted" style={{ fontSize: '0.78rem' }}>
+                            {formatTimeAgo(item.timestamp)}
+                          </span>
+                          {cleanHash && (
+                            <Link to={`/${chain.id}/tx/${cleanHash}`} title="View transaction details">
+                              <ExternalLink size={14} />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
