@@ -124,7 +124,7 @@ function explainWalletError(error, name) {
   return error instanceof Error ? error : new Error(message);
 }
 
-export async function broadcastWalletTx({ buildMessages, memo, expectedAddress, injectiveMessage }) {
+export async function broadcastWalletTx({ buildMessages, memo, expectedAddress, injectiveMessage, fixedFee }) {
   if (C.id === 'injective') {
     throw new Error(injectiveMessage || 'Injective signing is not supported by this transaction flow.');
   }
@@ -158,7 +158,12 @@ export async function broadcastWalletTx({ buildMessages, memo, expectedAddress, 
       endpoint => SigningStargateClient.connectWithSigner(endpoint, ledger.signer, { gasPrice }),
     );
     try {
-      const result = await client.signAndBroadcast(address, await buildMessages(address), 'auto', memo);
+      const result = await client.signAndBroadcast(
+        address,
+        await buildMessages(address),
+        fixedFee || 'auto',
+        memo,
+      );
       if (result.code !== 0) throw new Error(result.rawLog || 'Transaction failed');
       return result.transactionHash;
     } finally {
@@ -194,7 +199,12 @@ export async function broadcastWalletTx({ buildMessages, memo, expectedAddress, 
       endpoint => SigningStargateClient.connectWithSigner(endpoint, signer, { gasPrice }),
     );
     try {
-      const result = await client.signAndBroadcast(address, await buildMessages(address), 'auto', memo);
+      const result = await client.signAndBroadcast(
+        address,
+        await buildMessages(address),
+        fixedFee || 'auto',
+        memo,
+      );
       if (result.code !== 0) throw new Error(result.rawLog || 'Transaction failed');
       return result.transactionHash;
     } finally {
@@ -215,7 +225,7 @@ export async function broadcastWalletTx({ buildMessages, memo, expectedAddress, 
   }
   try {
     const messages = toJsonSafe(await buildMessages(address));
-    const result = await api.signAndBroadcast({ messages, fee: 'auto', memo });
+    const result = await api.signAndBroadcast({ messages, fee: fixedFee || 'auto', memo });
     const hash = txHashFrom(result);
     if (!hash) throw new Error('Spider Vault did not return a transaction hash.');
     return hash;

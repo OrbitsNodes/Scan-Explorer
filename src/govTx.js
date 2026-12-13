@@ -25,6 +25,10 @@ export async function sendVoteTx({ proposalId, option, govVersion = 'v1' }) {
 
   return broadcastWalletTx({
     memo: 'Voted via Scan Explorer',
+    fixedFee: {
+      amount: [{ denom: C.denom, amount: '2000' }],
+      gas: '200000',
+    },
     injectiveMessage: 'Injective uses ethsecp256k1 signing; vote via Keplr Governance.',
     buildMessages: voter => [{
       typeUrl,
