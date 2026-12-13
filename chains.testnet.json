@@ -104,28 +104,25 @@
     }
   },
   {
-    "id": "neutron-testnet",
+    "id": "ethereum-sepolia",
     "type": "testnet",
-    "name": "Neutron Pion Testnet",
-    "chainId": "pion-1",
-    "prefix": "neutron",
-    "denom": "untrn",
-    "display": "NTRN",
-    "decimals": 6,
-    "coinType": 118,
-    "logo": "/logos/neutron.png",
-    "rpc": "https://rpc-falcron.pion-1.ntrn.tech",
+    "name": "Ethereum Sepolia",
+    "chainId": "11155111",
+    "evmChainId": 11155111,
+    "prefix": "0x",
+    "denom": "wei",
+    "display": "ETH",
+    "decimals": 18,
+    "coinType": 60,
+    "logo": "/logos/ethereum.svg",
+    "rpc": "https://ethereum-sepolia-rpc.publicnode.com",
     "rpcFallbacks": [
-      "https://neutron-testnet-rpc.polkachu.com"
+      "https://rpc.sepolia.org",
+      "https://1rpc.io/sepolia"
     ],
-    "lcd": "https://rest-falcron.pion-1.ntrn.tech",
+    "lcd": "https://ethereum-sepolia-rpc.publicnode.com",
     "lcdFallbacks": [
-      "https://neutron-testnet-api.polkachu.com"
-    ],
-    "gasPriceStep": {
-      "low": 0.0053,
-      "average": 0.01,
-      "high": 0.025
-    }
+      "https://rpc.sepolia.org"
+    ]
   }
 ]

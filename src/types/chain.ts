@@ -8,6 +8,7 @@ export interface Chain {
   id: string;
   name: string;
   chainId: string;
+  evmChainId?: number;
   type?: 'mainnet' | 'testnet';
   prefix: string;
   denom: string;

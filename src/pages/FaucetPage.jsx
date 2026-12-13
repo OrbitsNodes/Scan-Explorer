@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Droplets, ExternalLink, Wallet } from 'lucide-react';
 import { useKeplr } from '../keplr.jsx';
-import { fetchWithFallback } from '../lib.js';
+import { chains, fetchWithFallback } from '../lib.js';
 
 const FAUCET_API = import.meta.env.VITE_FAUCET_API || 'https://faucet.luxaecosystem.xyz/api/faucet/provider';
 const FAUCET_PAYOUTS_API = `${FAUCET_API}/payouts`;
@@ -12,8 +12,27 @@ const FAUCET_POOL_BY_CHAIN = {
   'osmo-test-5': 'osmo12xacdgeg0futlfywwv265e0mpx8e8mmaqe5crc',
   'mocha-4': 'celestia12xacdgeg0futlfywwv265e0mpx8e8mmaegkc08',
   'injective-888': 'inj1x3h33mu3ky6mt7nytvew29j9pxxkxzfp6wmymh',
-  'pion-1': 'neutron12xacdgeg0futlfywwv265e0mpx8e8mmavaw20d',
+  '11155111': '0x346f18ef91b135b5fa645b32e51645098d630921',
 };
+
+const SUPPORTED_TESTNETS = chains.filter(
+  item => item.type === 'testnet' && Boolean(FAUCET_POOL_BY_CHAIN[item.chainId])
+);
+
+function isValidTargetAddress(target, chain) {
+  if (chain?.prefix === '0x') return /^0x[0-9a-fA-F]{40}$/.test(target);
+  return target.startsWith(`${chain?.prefix}1`);
+}
+
+function formatEvmBalance(hexAmount, decimals) {
+  const amount = BigInt(hexAmount);
+  const shownDecimals = Math.min(4, decimals);
+  const precision = 10n ** BigInt(shownDecimals);
+  const displayUnits = amount / (10n ** BigInt(decimals - shownDecimals));
+  const whole = (displayUnits / precision).toString();
+  const fraction = String(displayUnits % precision).padStart(shownDecimals, '0').replace(/0+$/, '');
+  return fraction ? `${whole}.${fraction}` : whole;
+}
 
 function formatTimeAgo(timestamp) {
   if (!timestamp) return '';
@@ -38,38 +57,75 @@ export default function FaucetPage({ chain }) {
   const [payouts, setPayouts] = useState([]);
 
   const poolAddr = FAUCET_POOL_BY_CHAIN[chain?.chainId] || '';
+  const isEvm = Boolean(chain?.evmChainId);
   const isSupported = chain?.type === 'testnet' && Boolean(poolAddr);
-  const claimLabel = `0.2 ${chain?.display || 'TOKEN'} (200,000 ${chain?.denom || ''})`;
+  const claimAmountText = isEvm ? '0.02 ETH' : `0.2 ${chain?.display || 'TOKEN'}`;
+  const claimLabel = chain?.decimals === 6
+    ? `0.2 ${chain.display} (200,000 ${chain.denom})`
+    : claimAmountText;
 
   useEffect(() => {
-    setAddress(acct?.address?.startsWith(`${chain.prefix}1`) ? acct.address : '');
-  }, [acct?.address, chain.prefix]);
+    const candidate = isEvm ? acct?.evmAddress : acct?.address;
+    setAddress(candidate && isValidTargetAddress(candidate, chain) ? candidate : '');
+  }, [acct?.address, acct?.evmAddress, chain.prefix, isEvm]);
+
+  useEffect(() => {
+    setError('');
+    setResult(null);
+  }, [chain.chainId]);
 
   useEffect(() => {
     if (!isSupported) return undefined;
     const controller = new AbortController();
     setPoolBalance(null);
     setPoolError('');
+    setPayouts([]);
 
-    fetchWithFallback(chain, 'lcd', `/cosmos/bank/v1beta1/balances/${poolAddr}`, {
-      signal: controller.signal,
-    })
-      .then(async response => {
-        if (!response.ok) throw new Error(`LCD request failed (HTTP ${response.status}).`);
-        return response.json();
-      })
-      .then(data => {
-        if (controller.signal.aborted) return;
-        const balance = data?.balances?.find(item => item.denom === chain.denom);
-        const amount = balance ? Number(balance.amount) / 10 ** chain.decimals : 0;
-        if (!Number.isFinite(amount)) throw new Error('The faucet balance is invalid.');
-        setPoolBalance(`${amount.toFixed(2)} ${chain.display}`);
-      })
-      .catch(fetchError => {
-        if (fetchError.name !== 'AbortError' && !controller.signal.aborted) {
-          setPoolError(`Unable to load faucet balance: ${fetchError.message || 'unknown error'}`);
-        }
-      });
+    const loadBalance = isEvm
+      ? fetchWithFallback(chain, 'rpc', '/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'eth_getBalance',
+            params: [poolAddr, 'latest'],
+          }),
+        })
+          .then(async response => {
+            if (!response.ok) throw new Error(`RPC request failed (HTTP ${response.status}).`);
+            return response.json();
+          })
+          .then(data => {
+            if (data?.error) throw new Error(data.error.message || 'EVM balance request failed.');
+            if (typeof data?.result !== 'string' || !/^0x[\da-f]+$/i.test(data.result)) {
+              throw new Error('Invalid EVM balance response.');
+            }
+            if (!controller.signal.aborted) {
+              setPoolBalance(`${formatEvmBalance(data.result, chain.decimals)} ${chain.display}`);
+            }
+          })
+      : fetchWithFallback(chain, 'lcd', `/cosmos/bank/v1beta1/balances/${poolAddr}`, {
+          signal: controller.signal,
+        })
+          .then(async response => {
+            if (!response.ok) throw new Error(`LCD request failed (HTTP ${response.status}).`);
+            return response.json();
+          })
+          .then(data => {
+            if (controller.signal.aborted) return;
+            const balance = data?.balances?.find(item => item.denom === chain.denom);
+            const amount = balance ? Number(balance.amount) / 10 ** chain.decimals : 0;
+            if (!Number.isFinite(amount)) throw new Error('The faucet balance is invalid.');
+            setPoolBalance(`${amount.toFixed(2)} ${chain.display}`);
+          });
+
+    loadBalance.catch(fetchError => {
+      if (fetchError.name !== 'AbortError' && !controller.signal.aborted) {
+        setPoolError(`Unable to load faucet balance: ${fetchError.message || 'unknown error'}`);
+      }
+    });
 
     fetch(`${FAUCET_PAYOUTS_API}?chain_id=${encodeURIComponent(chain.chainId)}`, {
       signal: controller.signal,
@@ -83,7 +139,7 @@ export default function FaucetPage({ chain }) {
       .catch(() => {});
 
     return () => controller.abort();
-  }, [chain, chain.id, chain.chainId, chain.decimals, chain.denom, chain.display, isSupported, poolAddr, result]);
+  }, [chain, chain.id, chain.chainId, chain.decimals, chain.denom, chain.display, chain.rpc, isEvm, isSupported, poolAddr, result]);
 
   async function handleClaim(event) {
     event.preventDefault();
@@ -95,8 +151,10 @@ export default function FaucetPage({ chain }) {
       setError('The faucet is available only on supported Testnet networks.');
       return;
     }
-    if (!target.startsWith(`${chain.prefix}1`)) {
-      setError(`Enter a valid address with the ${chain.prefix}1... prefix.`);
+    if (!isValidTargetAddress(target, chain)) {
+      setError(isEvm
+        ? 'Enter a valid Ethereum address starting with 0x...'
+        : `Enter a valid address with the ${chain.prefix}1... prefix.`);
       return;
     }
 
@@ -128,8 +186,12 @@ export default function FaucetPage({ chain }) {
         }
       }
 
-      const txHashValue = typeof txHash === 'string' && /^[\da-f]{64}$/i.test(txHash)
-        ? txHash.toUpperCase()
+      const txHashValue = typeof txHash === 'string'
+        ? (isEvm && /^0x[\da-f]{64}$/i.test(txHash)
+            ? txHash
+            : /^[\da-f]{64}$/i.test(txHash)
+              ? txHash.toUpperCase()
+              : '')
         : '';
       setResult({
         address: typeof data?.address === 'string' ? data.address : target,
@@ -148,6 +210,25 @@ export default function FaucetPage({ chain }) {
   return (
     <section className="faucet-wrap">
       <div className="faucet-card">
+        <nav className="faucet-switcher" aria-label="Switch testnet faucet">
+          {SUPPORTED_TESTNETS.map(net => {
+            const active = net.chainId === chain?.chainId;
+            return (
+              <Link
+                key={net.chainId}
+                to={`/${net.id}/faucet`}
+                className={`faucet-switcher-link${active ? ' is-active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                title={net.name}
+              >
+                <img src={net.logo || '/logos/cosmoshub.png'} alt="" />
+                <span>{net.display}</span>
+                <span className="faucet-switcher-chain">({net.chainId})</span>
+              </Link>
+            );
+          })}
+        </nav>
+
         <div className="faucet-head">
           <span className="faucet-logo-mark" aria-label={`${chain.display} testnet`}>
             <img src={chain.logo || '/logos/cosmoshub.png'} alt={`${chain.display} logo`} />
@@ -190,26 +271,28 @@ export default function FaucetPage({ chain }) {
               {poolError && <p className="faucet-error" role="status">{poolError}</p>}
             </div>
 
-            {!acct && (
+            {!acct && !isEvm && (
               <button type="button" className="stake-btn ghost faucet-connect" onClick={() => setPicker(true)}>
                 <Wallet size={16} /> Connect wallet
               </button>
             )}
 
             <form className="faucet-form" onSubmit={handleClaim}>
-              <label htmlFor="faucet-address">Wallet address ({chain.prefix}1...)</label>
+              <label htmlFor="faucet-address">
+                {isEvm ? 'Ethereum address (0x...)' : `Wallet address (${chain.prefix}1...)`}
+              </label>
               <input
                 id="faucet-address"
                 value={address}
                 onChange={event => setAddress(event.target.value)}
-                placeholder={`${chain.prefix}1...`}
+                placeholder={isEvm ? '0x...' : `${chain.prefix}1...`}
                 autoComplete="off"
                 spellCheck="false"
                 disabled={loading}
                 required
               />
               <button type="submit" disabled={loading || !address.trim()}>
-                <Droplets size={16} /> {loading ? 'Sending request...' : `Request 0.2 ${chain.display} (Testnet)`}
+                <Droplets size={16} /> {loading ? 'Sending request...' : `Request ${claimAmountText} (Testnet)`}
               </button>
             </form>
 
@@ -224,9 +307,15 @@ export default function FaucetPage({ chain }) {
                   {result.txHash && (
                     <>
                       <p className="faucet-tx-hash">Transaction hash: <code>{result.txHash}</code></p>
-                      <Link to={`/${chain.id}/tx/${result.txHash}`}>
-                        View transaction details <ExternalLink size={14} />
-                      </Link>
+                      {isEvm ? (
+                        <a href={`https://sepolia.etherscan.io/tx/${result.txHash}`} target="_blank" rel="noreferrer">
+                          View on Sepolia Etherscan <ExternalLink size={14} />
+                        </a>
+                      ) : (
+                        <Link to={`/${chain.id}/tx/${result.txHash}`}>
+                          View transaction details <ExternalLink size={14} />
+                        </Link>
+                      )}
                     </>
                   )}
                 </div>
@@ -247,9 +336,12 @@ export default function FaucetPage({ chain }) {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {payouts.map((item, idx) => {
-                    const cleanHash = typeof item.txhash === 'string' && /^[\da-f]{64}$/i.test(item.txhash)
-                      ? item.txhash.toUpperCase()
-                      : '';
+                    const isItemEvm = typeof item.txhash === 'string' && /^0x[\da-f]{64}$/i.test(item.txhash);
+                    const cleanHash = isItemEvm
+                      ? item.txhash
+                      : typeof item.txhash === 'string' && /^[\da-f]{64}$/i.test(item.txhash)
+                        ? item.txhash.toUpperCase()
+                        : '';
                     return (
                       <div
                         key={`${cleanHash || item.address}-${idx}`}
@@ -278,15 +370,19 @@ export default function FaucetPage({ chain }) {
                           >
                             {item.source || 'Web'}
                           </span>
-                          <strong>{item.amount || `0.2 ${chain.display}`}</strong>
+                          <strong>{item.amount || claimAmountText}</strong>
                           <span className="muted" style={{ fontSize: '0.78rem' }}>
                             {formatTimeAgo(item.timestamp)}
                           </span>
-                          {cleanHash && (
+                          {cleanHash && (isEvm ? (
+                            <a href={`https://sepolia.etherscan.io/tx/${cleanHash}`} target="_blank" rel="noreferrer" title="View on Sepolia Etherscan">
+                              <ExternalLink size={14} />
+                            </a>
+                          ) : (
                             <Link to={`/${chain.id}/tx/${cleanHash}`} title="View transaction details">
                               <ExternalLink size={14} />
                             </Link>
-                          )}
+                          ))}
                         </div>
                       </div>
                     );

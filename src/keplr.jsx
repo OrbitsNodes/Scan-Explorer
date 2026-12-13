@@ -213,7 +213,7 @@ function NetworkPicker() {
   const meta = getWalletMeta(providerPref);
   const walletName = meta.name;
   const needle = query.trim().toLowerCase();
-  const visibleChains = chains.filter(c => !needle || [c.name, c.id, c.chainId, c.display].some(v => String(v || '').toLowerCase().includes(needle)));
+  const visibleChains = chains.filter(c => !c.evmChainId && (!needle || [c.name, c.id, c.chainId, c.display].some(v => String(v || '').toLowerCase().includes(needle))));
 
   useEffect(() => {
     const k = e => e.key === 'Escape' && setPicker(false);

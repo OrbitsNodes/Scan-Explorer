@@ -1462,6 +1462,54 @@ nav {
   box-shadow: 0 18px 48px -30px rgba(0, 0, 0, 0.7);
 }
 
+.faucet-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.faucet-switcher-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--tx);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.faucet-switcher-link:hover,
+.faucet-switcher-link:focus-visible {
+  border-color: #e2f418;
+}
+
+.faucet-switcher-link.is-active {
+  border-color: #e2f418;
+  color: #0b101b;
+  background: #e2f418;
+  font-weight: 700;
+}
+
+.faucet-switcher-link img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.faucet-switcher-chain {
+  opacity: 0.75;
+  font-size: 0.74rem;
+}
+
 .faucet-head {
   display: flex;
   align-items: flex-start;
