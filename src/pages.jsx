@@ -60,6 +60,30 @@ function normalizeProposal(proposal, govVersion, liveTally, tallyError) {
   };
 }
 
+async function fetchAllGovernanceProposals(govVersion) {
+  const proposals = [];
+  let key = '';
+
+  for (let page = 0; page < 100; page += 1) {
+    const paginationKey = key
+      ? `&pagination.key=${encodeURIComponent(key)}`
+      : '';
+    const response = await api(
+      `/cosmos/gov/${govVersion}/proposals?pagination.limit=100&pagination.count_total=true${paginationKey}`,
+    );
+    if (!Array.isArray(response.proposals)) {
+      throw new Error('Governance API returned an invalid proposals list');
+    }
+
+    proposals.push(...response.proposals);
+    const nextKey = response.pagination?.next_key;
+    if (!nextKey) break;
+    key = String(nextKey);
+  }
+
+  return proposals;
+}
+
 function LogoOrText({ logo, label, size = 18 }) {
   const [failed, setFailed] = useState(false);
   if (logo && !failed) {
@@ -2782,20 +2806,16 @@ export function Governance() {
   const [submittingProp, setSubmittingProp] = useState(false);
 
   const s = useApi(async () => {
-    let response;
     let govVersion = 'v1';
+    let proposals;
     try {
-      response = await api('/cosmos/gov/v1/proposals?pagination.limit=100&pagination.reverse=true');
+      proposals = await fetchAllGovernanceProposals('v1');
     } catch (error) {
       if (!(error instanceof Error) || !/^404(?:\s|$)/.test(error.message)) throw error;
       govVersion = 'v1beta1';
-      response = await api('/cosmos/gov/v1beta1/proposals?pagination.limit=100&pagination.reverse=true');
+      proposals = await fetchAllGovernanceProposals('v1beta1');
     }
-
-    if (!Array.isArray(response.proposals)) {
-      throw new Error('Governance API returned an invalid proposals list');
-    }
-    const activeProposals = response.proposals.filter(proposal =>
+    const activeProposals = proposals.filter(proposal =>
       String(proposal.status || '').includes('VOTING')
     );
     const liveTallies = await Promise.all(activeProposals.map(async proposal => {
@@ -2810,7 +2830,7 @@ export function Governance() {
       }
     }));
     const tallyById = new Map(liveTallies.map(result => [result.id, result]));
-    const proposals = response.proposals
+    const normalizedProposals = proposals
       .map(proposal => {
         const id = String(proposal.id ?? proposal.proposal_id ?? '0');
         const liveTally = tallyById.get(id);
@@ -2834,8 +2854,8 @@ export function Governance() {
       poolError = error instanceof Error ? error.message : String(error);
     }
 
-    return { proposals, govVersion, bondedTokens, poolError };
-  }, [chain, tick]);
+    return { proposals: normalizedProposals, govVersion, bondedTokens, poolError };
+  }, [chain, tick], 30000);
 
   const handleVote = async (proposal, option) => {
     setVotingId(proposal.id);
@@ -2966,7 +2986,7 @@ export function Governance() {
         )}
 
         <div className="cards gov-stats">
-          <Card k="Proposals" v={proposals.length} hint="Latest 100 proposals" />
+          <Card k="Proposals" v={proposals.length} hint="Latest loaded proposals" />
           <Card k="Voting" v={counts.Voting || 0} hint="Currently accepting votes" />
           <Card k="Total votes" v={fmtCompact(totalVotes)} hint="Tally across loaded proposals" />
           <Card k="Bonded stake" v={bondedDisplay} hint="Current bonded token pool" />
