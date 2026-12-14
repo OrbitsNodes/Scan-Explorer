@@ -8,12 +8,13 @@ import {
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
+import { AccountsDirectoryPage, AccountStatisticsPage, ChainStatisticsPage } from './pages/AccountsStatsPages.jsx';
 import Navbar, { HelpMenu } from './components/Navbar.jsx';
 import CosmosDeFiHub, { DEFI_EXCLUDED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
-  Activity, Calculator, Sun, Moon, Menu, X,
+  Activity, Calculator, Sun, Moon, Menu, X, PieChart,
 } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
@@ -361,6 +362,16 @@ function Shell() {
             <NavLink to={to('/parameters')} className="sidebar-link"><SlidersHorizontal size={16} /> <span>Parameters</span></NavLink>
             <NavLink to={to('/ibc')} className="sidebar-link"><Network size={16} /> <span>Relayers (IBC)</span></NavLink>
             <NavLink to={to('/contracts')} className="sidebar-link"><FileCode2 size={16} /> <span>Contracts</span></NavLink>
+            <NavLink to={to('/accounts')} className="sidebar-link">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                <circle cx="12" cy="12" r="3.5" />
+                <path d="M12 8.5v-1M12 16.5v-1M8.5 12h-1M16.5 12h-1" />
+              </svg>
+              <span>Accounts</span>
+            </NavLink>
+            <NavLink to={to('/account-stats')} className="sidebar-link"><BarChart3 size={16} /> <span>Account Statistics</span></NavLink>
+            <NavLink to={to('/chain-stats')} className="sidebar-link"><PieChart size={16} /> <span>Chain Statistics</span></NavLink>
           </div>
 
           <div className="sidebar-section">
@@ -462,6 +473,9 @@ function Shell() {
             <Route path="/:chain/parameters" element={<Parameters />} />
             <Route path="/:chain/contracts" element={<Contracts />} />
             <Route path="/:chain/contracts/:addr" element={<ContractDetail />} />
+            <Route path="/:chain/accounts" element={<AccountsDirectoryPage />} />
+            <Route path="/:chain/account-stats" element={<AccountStatisticsPage />} />
+            <Route path="/:chain/chain-stats" element={<ChainStatisticsPage />} />
             <Route path="/:chain/block/:h" element={<Block />} />
             <Route path="/:chain/tx/:hash" element={<Tx />} />
             <Route path="/:chain/validators" element={<Validators />} />

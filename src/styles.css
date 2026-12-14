@@ -449,6 +449,35 @@ nav{align-items:center;gap:4px;flex-shrink:0}
   .explorer-sidebar.open{transform:translateX(0)}
   .sidebar-backdrop{display:block;position:fixed;inset:0;z-index:50;background:rgba(2,8,20,.65);backdrop-filter:blur(2px)}
 }
+
+/* ===== Accounts, Account Stats & Chain Stats ===== */
+.acc-page{display:flex;flex-direction:column;gap:14px}
+.acc-hero-banner{padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(46,168,230,.18),rgba(37,99,235,.14));border:1px solid rgba(46,168,230,.32)}
+.acc-hero-title{display:flex;align-items:center;gap:10px;margin-bottom:6px;color:var(--tx)}
+.acc-hero-title h2{margin:0;font-size:19px}
+.acc-hero-banner p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.5}
+.acc-toolbar,.acc-stat-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.acc-search-box{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.acc-search-box input{flex:1;background:transparent;border:0;color:var(--tx);outline:none;font-size:13.5px}
+.acc-table-wrap{overflow-x:auto}
+.acc-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.acc-table th,.acc-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.acc-table th{color:var(--mut);font-weight:600}
+.acc-sort-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:0}
+.acc-addr-cell{display:inline-flex;align-items:center;gap:6px}
+.acc-bars{display:flex;flex-direction:column;gap:10px}
+.acc-bar-meta{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.acc-bar-track{height:10px;border-radius:999px;background:rgba(148,163,184,.15);overflow:hidden}
+.acc-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2ea8e6,#2563eb)}
+.acc-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.acc-kpi-val{font-size:20px;font-weight:800;margin-top:6px}
+.acc-supply-bar{height:16px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden;margin-bottom:12px}
+.acc-supply-bonded{height:100%;background:linear-gradient(90deg,#2ea8e6,#34d399)}
+.acc-supply-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut)}
+.acc-supply-legend span{display:inline-flex;align-items:center;gap:6px}
+.dot-bonded,.dot-liquid{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot-bonded{background:#2ea8e6}
+.dot-liquid{background:rgba(148,163,184,.45)}
 .header-actions .kbtn{margin-left:0}
 .network-switcher {
   display: inline-flex;
