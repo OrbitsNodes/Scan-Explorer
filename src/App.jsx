@@ -349,10 +349,6 @@ function Shell() {
         </div>
 
         <nav className="sidebar-nav" ref={navRef}>
-          <NavLink to="/" end className="sidebar-link">
-            <HomeIcon size={16} /> <span>Home</span>
-          </NavLink>
-
           <div className="sidebar-section">
             <div className="sidebar-section-title">Blockchain</div>
             <NavLink to={'/' + C.id} end className="sidebar-link"><Layers size={16} /> <span>Overview</span></NavLink>
