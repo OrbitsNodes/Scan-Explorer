@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wallet, LogOut, Copy, User, Repeat, X, Search, ArrowLeft, Usb, Bluetooth } from 'lucide-react';
+import { Wallet, LogOut, Copy, Repeat, X, Search, ArrowLeft, Usb, Bluetooth, Check, ChevronRight, ArrowRight, History } from 'lucide-react';
 import { C, chains, fetchWithFallback, getPreferredEndpoint } from './lib.js';
 import { WALLET_PROVIDER_KEY, isSpiderWallet } from './signingClient.js';
 import { connectLedgerUsb, connectLedgerBle, disconnectLedger } from './ledger.js';
@@ -329,8 +329,8 @@ function NetworkPicker() {
 export function KeplrButton() {
   const { acct, busy, disconnect, setPicker } = useKeplr();
   const [menu, setMenu] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [bal, setBal] = useState(null);
-  const box = useRef(null);
   const chain = acct && chains.find(c => c.id === acct.id);
 
   useEffect(() => {
@@ -347,10 +347,11 @@ export function KeplrButton() {
   }, [acct?.address, chain?.id]); // eslint-disable-line
 
   useEffect(() => {
-    const close = e => { if (box.current && !box.current.contains(e.target)) setMenu(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
+    if (!menu) return;
+    const onKey = e => { if (e.key === 'Escape') setMenu(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
 
   if (!acct) {
     return (
@@ -360,21 +361,79 @@ export function KeplrButton() {
     );
   }
   const a = acct.address;
+  const shortAddr = `${a.slice(0, 7)}...${a.slice(-5)}`;
+  const copyAddress = () => {
+    navigator.clipboard?.writeText(a);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
   return (
-    <div className="kwrap" ref={box}>
-      <button className="kbtn on" onClick={() => setMenu(m => !m)}>
-        {chain?.logo && <img src={chain.logo} alt="" width="18" height="18" />}{a.slice(0, 8)}…{a.slice(-4)}
+    <>
+      <button className="kbtn on" onClick={() => setMenu(true)} title={a}>
+        <img src="/images/wallet-avatar.png" alt="" className="wallet-pill-avatar" />
+        <span>{shortAddr}</span>
       </button>
+
       {menu && (
-        <div className="kmenu">
-          <small>{acct.name} ({acct.providerName || 'Wallet'})</small>
-          {bal && <strong>{bal}</strong>}
-          <Link to={`/${acct.id}/account/${a}`} onClick={() => setMenu(false)}><User size={15} /> My account</Link>
-          <button onClick={() => { navigator.clipboard?.writeText(a); setMenu(false); }}><Copy size={15} /> Copy address</button>
-          <button onClick={() => { setMenu(false); setPicker(true); }}><Repeat size={15} /> Switch wallet / network</button>
-          <button onClick={() => { disconnect(); setMenu(false); }}><LogOut size={15} /> Disconnect</button>
+        <div className="modal" onClick={() => setMenu(false)}>
+          <div className="sheet profile-modal-sheet" role="dialog" aria-modal="true" aria-label="Wallet Profile" onClick={e => e.stopPropagation()}>
+            <div className="profile-modal-head">
+              <h3>Profile</h3>
+              <button type="button" className="profile-modal-close" aria-label="Close" onClick={() => setMenu(false)}>
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="profile-avatar-hero">
+              <img src="/images/wallet-avatar.png" alt="Wallet Avatar" className="profile-avatar-img" />
+              <div className="profile-hero-addr">{shortAddr}</div>
+            </div>
+
+            <div className="profile-box">
+              <div className="profile-box-top">
+                <span className="profile-box-label">
+                  <Wallet size={14} /> Balance
+                </span>
+                <Link to={`/${acct.id}/account/${a}`} className="profile-view-link" onClick={() => setMenu(false)}>
+                  View all assets <ArrowRight size={13} />
+                </Link>
+              </div>
+              <div className="profile-balance-val">{bal || `0.00 ${chain?.display || ''}`}</div>
+              <Link to={`/${acct.id}/account/${a}`} className="profile-tx-row" onClick={() => setMenu(false)}>
+                <span><History size={14} /> Transactions</span>
+                <ChevronRight size={15} />
+              </Link>
+            </div>
+
+            <div className="profile-box">
+              <div className="profile-box-label" style={{ marginBottom: 10 }}>
+                <Wallet size={14} /> Wallet
+              </div>
+              <div className="profile-wallet-row">
+                <div className="profile-wallet-left">
+                  <img src={chain?.logo || '/logos/logo_luxa.png'} alt="" className="profile-chain-icon" />
+                  <div>
+                    <div className="profile-chain-name">{chain?.name || acct.name}</div>
+                    <button type="button" className="profile-copy-addr" onClick={copyAddress} title="Copy address">
+                      <span>{shortAddr}</span>
+                      {copied ? <Check size={13} color="#34d399" /> : <Copy size={13} />}
+                    </button>
+                  </div>
+                </div>
+                <div className="profile-wallet-actions">
+                  <button type="button" className="profile-icon-btn" title="Switch wallet / network" onClick={() => { setMenu(false); setPicker(true); }}>
+                    <Repeat size={15} />
+                  </button>
+                  <button type="button" className="profile-icon-btn is-danger" title="Disconnect" onClick={() => { disconnect(); setMenu(false); }}>
+                    <LogOut size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

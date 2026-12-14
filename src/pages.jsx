@@ -2660,14 +2660,10 @@ export function Staking() {
           <div>
             <h2 style={{ margin: 0 }}>Staking — {C.name}</h2>
             <p className="muted" style={{ margin: '4px 0 0' }}>
-              Delegate {C.display} directly via Keplr and earn staking rewards
+              Delegate {C.display} directly from your connected wallet and earn staking rewards
             </p>
           </div>
-          {!wallet ? (
-            <button className="kbtn" disabled={walletBusy} onClick={() => connectWallet(C)}>
-              {walletBusy ? 'Connecting…' : 'Connect Keplr to Stake'}
-            </button>
-          ) : (
+          {wallet && (
             <button
               className="kbtn"
               disabled={busy || rewards === 0n || !delegations.length}

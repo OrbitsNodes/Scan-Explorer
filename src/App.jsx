@@ -207,11 +207,20 @@ function Shell() {
   const [searchInput, setSearchInput] = useState('');
   const [searchModal, setSearchModal] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
-  const [theme, setTheme] = useState(() => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('luxa_explorer_theme') === 'light' ? 'light' : 'dark';
+    } catch (_) {
+      return 'dark';
+    }
+  });
   const navRef = useRef(null);
   const topSearchRef = useRef(null);
 
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('luxa_explorer_theme', theme); } catch (_) {}
+  }, [theme]);
   useEffect(() => {
     document.title = C.name + ' Explorer · ' + C.chainId;
   }, [C.id]);
@@ -339,10 +348,6 @@ function Shell() {
           )}
           <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />
         </Link>
-        <Navbar
-          network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
-          onNetworkChange={handleNetworkChange}
-        />
 
         <nav ref={navRef} aria-label="Main navigation">
           <Link to="/" className={isRoot ? 'active' : ''} aria-current={isRoot ? 'page' : undefined}>
@@ -431,6 +436,10 @@ function Shell() {
 
         <div className="header-actions">
           <KeplrButton />
+          <Navbar
+            network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
+            onNetworkChange={handleNetworkChange}
+          />
           <button id="theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>◐</button>
         </div>
       </header>
