@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Search, ArrowUpDown, RefreshCw } from 'lucide-react';
 import { C, api, fmt, fmtCompact, short } from '../lib.js';
-import { Card, Copy, Load } from '../ui.jsx';
+import { Card, Copy } from '../ui.jsx';
 
 function VaultSafeIcon({ size = 18 }) {
   return (
@@ -69,6 +69,16 @@ async function fetchAccountSnapshot(address, denom) {
   return { address, available, delegated, unbonding, rewards, total };
 }
 
+async function mapInBatches(items, batchSize, fn) {
+  const out = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    const chunk = items.slice(i, i + batchSize);
+    const res = await Promise.all(chunk.map(fn));
+    out.push(...res);
+  }
+  return out;
+}
+
 export function AccountsDirectoryPage() {
   const [rows, setRows] = useState([]);
   const [supply, setSupply] = useState(0n);
@@ -105,7 +115,7 @@ export function AccountsDirectoryPage() {
       setNextKey(accRes?.pagination?.next_key || '');
 
       const addresses = (accRes?.accounts || []).map(extractAddress).filter(Boolean);
-      const enriched = await Promise.all(addresses.map(addr => fetchAccountSnapshot(addr, C.denom)));
+      const enriched = await mapInBatches(addresses, 5, addr => fetchAccountSnapshot(addr, C.denom));
       setRows(prev => (append ? [...prev, ...enriched] : enriched));
     } catch (e) {
       setErr(e?.message || 'Failed to load on-chain accounts');
@@ -171,9 +181,9 @@ export function AccountsDirectoryPage() {
         </button>
       </div>
 
-      {err && <Card><p className="err">{err}</p></Card>}
-      {loading ? <Load /> : (
-        <Card>
+      {err && <div className="card"><p className="err">{err}</p></div>}
+      {loading ? <div className="skeleton" /> : (
+        <div className="card">
           <div className="acc-table-wrap">
             <table className="acc-table">
               <thead>
@@ -216,7 +226,7 @@ export function AccountsDirectoryPage() {
               </button>
             </div>
           )}
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -273,8 +283,8 @@ export function AccountStatisticsPage() {
         </button>
       </div>
 
-      {loading ? <Load /> : (
-        <Card>
+      {loading ? <div className="skeleton" /> : (
+        <div className="card">
           <h3 style={{ marginTop: 0 }}>Account Type Distribution (Sampled 100)</h3>
           <div className="acc-bars">
             {typesMap.map(([label, count]) => (
@@ -289,7 +299,7 @@ export function AccountStatisticsPage() {
               </div>
             ))}
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -338,28 +348,16 @@ export function ChainStatisticsPage() {
         </p>
       </div>
 
-      {loading || !stats ? <Load /> : (
+      {loading || !stats ? <div className="skeleton" /> : (
         <>
           <div className="acc-kpi-grid">
-            <Card>
-              <div className="muted">Total Supply</div>
-              <div className="acc-kpi-val">{fmtCompact(stats.supply)} {C.display}</div>
-            </Card>
-            <Card>
-              <div className="muted">Staked (Bonded)</div>
-              <div className="acc-kpi-val" style={{ color: '#2ea8e6' }}>{fmtCompact(stats.bonded)} {C.display}</div>
-            </Card>
-            <Card>
-              <div className="muted">Bonded Ratio</div>
-              <div className="acc-kpi-val" style={{ color: '#34d399' }}>{bondedPct.toFixed(2)}%</div>
-            </Card>
-            <Card>
-              <div className="muted">Inflation</div>
-              <div className="acc-kpi-val">{stats.inflation}</div>
-            </Card>
+            <Card k="Total Supply" v={`${fmtCompact(stats.supply)} ${C.display}`} />
+            <Card k="Staked (Bonded)" v={`${fmtCompact(stats.bonded)} ${C.display}`} />
+            <Card k="Bonded Ratio" v={`${bondedPct.toFixed(2)}%`} />
+            <Card k="Inflation" v={stats.inflation} />
           </div>
 
-          <Card>
+          <div className="card">
             <h3 style={{ marginTop: 0 }}>Supply vs Staked</h3>
             <div className="acc-supply-visual">
               <div className="acc-supply-bar">
@@ -371,7 +369,7 @@ export function ChainStatisticsPage() {
                 <span>Community Pool: {fmtCompact(stats.commAmt)} {C.display}</span>
               </div>
             </div>
-          </Card>
+          </div>
         </>
       )}
     </div>
