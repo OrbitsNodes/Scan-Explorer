@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Wallet, LogOut, Copy, Repeat, X, Search, ArrowLeft, Usb, Bluetooth, Check, ChevronRight, ArrowRight, History } from 'lucide-react';
 import { C, chains, fetchWithFallback, getPreferredEndpoint } from './lib.js';
@@ -375,8 +376,8 @@ export function KeplrButton() {
         <span>{shortAddr}</span>
       </button>
 
-      {menu && (
-        <div className="modal" onClick={() => setMenu(false)}>
+      {menu && createPortal(
+        <div className="modal profile-modal-backdrop" onClick={() => setMenu(false)}>
           <div className="sheet profile-modal-sheet" role="dialog" aria-modal="true" aria-label="Wallet Profile" onClick={e => e.stopPropagation()}>
             <div className="profile-modal-head">
               <h3>Profile</h3>
@@ -432,7 +433,8 @@ export function KeplrButton() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

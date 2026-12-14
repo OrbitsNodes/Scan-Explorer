@@ -8,12 +8,12 @@ import {
 } from './pages.jsx';
 import { ProposalDetail } from './proposalDetail.jsx';
 import FaucetPage from './pages/FaucetPage.jsx';
-import Navbar from './components/Navbar.jsx';
+import Navbar, { HelpMenu } from './components/Navbar.jsx';
 import CosmosDeFiHub, { DEFI_EXCLUDED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
   ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
-  Activity, Calculator,
+  Activity, Calculator, Sun, Moon,
 } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
@@ -331,7 +331,7 @@ function Shell() {
 
   const isBlockchainActive = ['/blocks', '/transactions', '/assets', '/parameters', '/ibc', '/contracts', '/block/', '/tx/', '/defi'].some(p => pathname.includes(p));
   const isStakingGovActive = ['/validators', '/uptime', '/staking', '/calculator', '/governance'].some(p => pathname.includes(p));
-  const isEcosystemActive = pathname === '/' || pathname.endsWith('/info') || pathname.includes('/contributors') || pathname.endsWith('/faucet');
+  const isEcosystemActive = pathname.endsWith('/info') || pathname.includes('/contributors') || pathname.endsWith('/faucet');
 
   return (
     <>
@@ -440,7 +440,16 @@ function Shell() {
             network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
             onNetworkChange={handleNetworkChange}
           />
-          <button id="theme" aria-label="Switch theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>◐</button>
+          <HelpMenu />
+          <button
+            id="theme"
+            type="button"
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={theme === 'light' ? 'Night mode' : 'Day mode'}
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+          >
+            {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+          </button>
         </div>
       </header>
 
