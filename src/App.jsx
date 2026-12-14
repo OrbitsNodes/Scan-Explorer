@@ -12,8 +12,8 @@ import Navbar, { HelpMenu } from './components/Navbar.jsx';
 import CosmosDeFiHub, { DEFI_EXCLUDED_CHAIN_IDS } from './components/CosmosDeFiHub.jsx';
 import {
   Home as HomeIcon, BarChart3, Globe, Network, Info, Coins, Landmark, Users,
-  ChevronDown, Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
-  Activity, Calculator, Sun, Moon,
+  Search, Layers, Box, ArrowLeftRight, SlidersHorizontal, FileCode2, Droplets,
+  Activity, Calculator, Sun, Moon, Menu, X,
 } from 'lucide-react';
 import { KeplrButton } from './keplr.jsx';
 import Social from './Social.jsx';
@@ -206,7 +206,7 @@ function Shell() {
 
   const [searchInput, setSearchInput] = useState('');
   const [searchModal, setSearchModal] = useState(null);
-  const [openMenu, setOpenMenu] = useState(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('luxa_explorer_theme') === 'light' ? 'light' : 'dark';
@@ -225,25 +225,17 @@ function Shell() {
     document.title = C.name + ' Explorer · ' + C.chainId;
   }, [C.id]);
 
-  // Close dropdown sub-menu on route change, outside click, or Escape; focus search on '/'
-  useEffect(() => { setOpenMenu(null); }, [pathname]);
+  useEffect(() => { setMobileNavOpen(false); }, [pathname]);
   useEffect(() => {
-    const onDocClick = e => {
-      if (navRef.current && !navRef.current.contains(e.target)) setOpenMenu(null);
-    };
     const onKey = e => {
-      if (e.key === 'Escape') setOpenMenu(null);
+      if (e.key === 'Escape') setMobileNavOpen(false);
       if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         topSearchRef.current?.focus();
       }
     };
-    document.addEventListener('mousedown', onDocClick);
     window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      window.removeEventListener('keydown', onKey);
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const runUniversalSearch = raw => {
@@ -334,138 +326,136 @@ function Shell() {
   const isEcosystemActive = pathname.endsWith('/info') || pathname.includes('/contributors') || pathname.endsWith('/faucet');
 
   return (
-    <>
-      <header>
-        <Link className="brand" to="/" title="Scan Explorer — All Networks">
-          {!isRoot && (
-            <img
-              src={C.logo || '/logos/logo_luxa.png'}
-              alt={C.name}
-              width={42}
-              height={42}
-              className={`chain-logo${C.id === 'luxa' ? ' chain-logo-luxa' : ''}${C.type === 'testnet' ? ' chain-logo-testnet' : ' chain-logo-mainnet'}`}
-            />
-          )}
-          <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="160" height="45" />
-        </Link>
+    <div className="explorer-layout">
+      {mobileNavOpen && <div className="sidebar-backdrop" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />}
 
-        <nav ref={navRef} aria-label="Main navigation">
-          <Link to="/" className={isRoot ? 'active' : ''} aria-current={isRoot ? 'page' : undefined}>
-            <HomeIcon size={15} /> <span>Home</span>
+      <aside className={'explorer-sidebar' + (mobileNavOpen ? ' open' : '')} aria-label="Main navigation">
+        <div className="sidebar-head">
+          <Link className="brand" to="/" title="Scan Explorer — All Networks">
+            {!isRoot && (
+              <img
+                src={C.logo || '/logos/logo_luxa.png'}
+                alt={C.name}
+                width={32}
+                height={32}
+                className={`chain-logo${C.id === 'luxa' ? ' chain-logo-luxa' : ''}${C.type === 'testnet' ? ' chain-logo-testnet' : ' chain-logo-mainnet'}`}
+              />
+            )}
+            <img className="brand-logo" src="/images/scan-explorer.png" alt="Scan Explorer" width="136" height="38" />
           </Link>
+          <button type="button" className="sidebar-close-btn" aria-label="Close menu" onClick={() => setMobileNavOpen(false)}>
+            <X size={18} />
+          </button>
+        </div>
 
-          <div className={'nav-drop' + (openMenu === 'blockchain' ? ' open' : '')}>
-            <button
-              type="button"
-              className={'nav-drop-btn' + (isBlockchainActive ? ' active' : '')}
-              aria-expanded={openMenu === 'blockchain'}
-              onClick={() => setOpenMenu(m => (m === 'blockchain' ? null : 'blockchain'))}
-            >
-              <Layers size={15} /> Blockchain <ChevronDown size={14} className="chev" />
-            </button>
-            {openMenu === 'blockchain' && (
-              <div className="nav-drop-menu" role="menu">
-                <NavLink to={'/' + C.id} end className="nav-drop-item"><HomeIcon size={15} /> Overview</NavLink>
-                {!DEFI_EXCLUDED_CHAIN_IDS.includes(C.chainId) && (
-                  <NavLink to={to('/defi')} className="nav-drop-item"><ArrowLeftRight size={15} /> DeFi Hub</NavLink>
-                )}
-                <NavLink to={to('/blocks')} className="nav-drop-item"><Box size={15} /> Blocks</NavLink>
-                <NavLink to={to('/transactions')} className="nav-drop-item"><ArrowLeftRight size={15} /> Transactions</NavLink>
-                <NavLink to={to('/assets')} className="nav-drop-item"><Coins size={15} /> Assets</NavLink>
-                <NavLink to={to('/parameters')} className="nav-drop-item"><SlidersHorizontal size={15} /> Parameters</NavLink>
-                <NavLink to={to('/ibc')} className="nav-drop-item"><Network size={15} /> Relayers (IBC)</NavLink>
-                <NavLink to={to('/contracts')} className="nav-drop-item"><FileCode2 size={15} /> Contracts</NavLink>
-              </div>
+        <nav className="sidebar-nav" ref={navRef}>
+          <NavLink to="/" end className="sidebar-link">
+            <HomeIcon size={16} /> <span>Home</span>
+          </NavLink>
+
+          <div className="sidebar-section">
+            <div className="sidebar-section-title">Blockchain</div>
+            <NavLink to={'/' + C.id} end className="sidebar-link"><Layers size={16} /> <span>Overview</span></NavLink>
+            {!DEFI_EXCLUDED_CHAIN_IDS.includes(C.chainId) && (
+              <NavLink to={to('/defi')} className="sidebar-link"><ArrowLeftRight size={16} /> <span>DeFi Hub</span></NavLink>
             )}
+            <NavLink to={to('/blocks')} className="sidebar-link"><Box size={16} /> <span>Blocks</span></NavLink>
+            <NavLink to={to('/transactions')} className="sidebar-link"><ArrowLeftRight size={16} /> <span>Transactions</span></NavLink>
+            <NavLink to={to('/assets')} className="sidebar-link"><Coins size={16} /> <span>Assets</span></NavLink>
+            <NavLink to={to('/parameters')} className="sidebar-link"><SlidersHorizontal size={16} /> <span>Parameters</span></NavLink>
+            <NavLink to={to('/ibc')} className="sidebar-link"><Network size={16} /> <span>Relayers (IBC)</span></NavLink>
+            <NavLink to={to('/contracts')} className="sidebar-link"><FileCode2 size={16} /> <span>Contracts</span></NavLink>
           </div>
 
-          <div className={'nav-drop' + (openMenu === 'gov' ? ' open' : '')}>
-            <button
-              type="button"
-              className={'nav-drop-btn' + (isStakingGovActive ? ' active' : '')}
-              aria-expanded={openMenu === 'gov'}
-              onClick={() => setOpenMenu(m => (m === 'gov' ? null : 'gov'))}
-            >
-              <Landmark size={15} /> Staking &amp; Gov <ChevronDown size={14} className="chev" />
-            </button>
-            {openMenu === 'gov' && (
-              <div className="nav-drop-menu" role="menu">
-                <NavLink to={to('/validators')} className="nav-drop-item"><BarChart3 size={15} /> Validators</NavLink>
-                <NavLink to={to('/uptime')} className="nav-drop-item"><Activity size={15} /> Uptime</NavLink>
-                <NavLink to={to('/staking')} className="nav-drop-item"><Coins size={15} /> Staking</NavLink>
-                <NavLink to={to('/calculator')} className="nav-drop-item"><Calculator size={15} /> Staking Calculator</NavLink>
-                <NavLink to={to('/governance')} className="nav-drop-item"><Landmark size={15} /> Governance</NavLink>
-              </div>
-            )}
+          <div className="sidebar-section">
+            <div className="sidebar-section-title">Staking &amp; Gov</div>
+            <NavLink to={to('/validators')} className="sidebar-link"><BarChart3 size={16} /> <span>Validators</span></NavLink>
+            <NavLink to={to('/uptime')} className="sidebar-link"><Activity size={16} /> <span>Uptime</span></NavLink>
+            <NavLink to={to('/staking')} className="sidebar-link"><Coins size={16} /> <span>Staking</span></NavLink>
+            <NavLink to={to('/calculator')} className="sidebar-link"><Calculator size={16} /> <span>Calculator</span></NavLink>
+            <NavLink to={to('/governance')} className="sidebar-link"><Landmark size={16} /> <span>Governance</span></NavLink>
           </div>
 
-          <div className={'nav-drop' + (openMenu === 'eco' ? ' open' : '')}>
-            <button
-              type="button"
-              className={'nav-drop-btn' + (isEcosystemActive ? ' active' : '')}
-              aria-expanded={openMenu === 'eco'}
-              onClick={() => setOpenMenu(m => (m === 'eco' ? null : 'eco'))}
-            >
-              <Globe size={15} /> Ecosystem <ChevronDown size={14} className="chev" />
-            </button>
-            {openMenu === 'eco' && (
-              <div className="nav-drop-menu" role="menu">
-                <NavLink to="/" end className="nav-drop-item"><Globe size={15} /> Networks</NavLink>
-                <NavLink to={to('/faucet')} className="nav-drop-item"><Droplets size={15} /> Faucet</NavLink>
-                <NavLink to={to('/info')} className="nav-drop-item"><Info size={15} /> Chain Info</NavLink>
-                <NavLink to={to('/contributors')} className="nav-drop-item"><Users size={15} /> Contributors</NavLink>
-              </div>
-            )}
+          <div className="sidebar-section">
+            <div className="sidebar-section-title">Ecosystem</div>
+            <NavLink to="/" end className="sidebar-link"><Globe size={16} /> <span>Networks</span></NavLink>
+            <NavLink to={to('/faucet')} className="sidebar-link"><Droplets size={16} /> <span>Faucet</span></NavLink>
+            <NavLink to={to('/info')} className="sidebar-link"><Info size={16} /> <span>Chain Info</span></NavLink>
+            <NavLink to={to('/contributors')} className="sidebar-link"><Users size={16} /> <span>Contributors</span></NavLink>
           </div>
         </nav>
 
-        {!unknown && (
-          <form className="top-search" onSubmit={handleSearch} role="search" aria-label="Universal search">
-            <Search size={15} className="top-search-ico" aria-hidden="true" />
-            <input
-              ref={topSearchRef}
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-              placeholder={`Block, tx, ${C.prefix}1…, valoper, #prop`}
-              autoComplete="off"
-              aria-label="Search block, transaction, wallet, validator or proposal"
+        <div className="sidebar-foot">
+          <div className="sidebar-chain-pill">
+            <img src={C.logo || '/logos/logo_luxa.png'} alt="" width={20} height={20} />
+            <div className="sidebar-chain-meta">
+              <b>{C.name}</b>
+              <span className={C.type === 'testnet' ? 'is-testnet' : 'is-mainnet'}>
+                {C.type === 'testnet' ? 'Testnet' : 'Mainnet'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="explorer-shell">
+        <header>
+          <button
+            type="button"
+            className="sidebar-mobile-btn"
+            aria-label="Open menu"
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu size={19} />
+          </button>
+
+          {!unknown && (
+            <form className="top-search" onSubmit={handleSearch} role="search" aria-label="Universal search">
+              <Search size={15} className="top-search-ico" aria-hidden="true" />
+              <input
+                ref={topSearchRef}
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
+                placeholder={`Block, tx, ${C.prefix}1…, valoper, #prop`}
+                autoComplete="off"
+                aria-label="Search block, transaction, wallet, validator or proposal"
+              />
+              <kbd className="top-search-kbd" aria-hidden="true">/</kbd>
+            </form>
+          )}
+
+          <div className="header-actions">
+            <KeplrButton />
+            <Navbar
+              network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
+              onNetworkChange={handleNetworkChange}
             />
-            <kbd className="top-search-kbd" aria-hidden="true">/</kbd>
-          </form>
+            <HelpMenu />
+            <button
+              id="theme"
+              type="button"
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={theme === 'light' ? 'Night mode' : 'Day mode'}
+              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            >
+              {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+            </button>
+          </div>
+        </header>
+
+        {!isDefiPage && <LuxaVideoAdBanner />}
+
+        {!unknown && seg.length <= 1 && (
+          <HeroBanner
+            isRoot={seg.length === 0}
+            chain={C}
+            searchInput={searchInput}
+            setSearchInput={setSearchInput}
+            handleSearch={handleSearch}
+          />
         )}
 
-        <div className="header-actions">
-          <KeplrButton />
-          <Navbar
-            network={C.type === 'testnet' ? 'testnet' : 'mainnet'}
-            onNetworkChange={handleNetworkChange}
-          />
-          <HelpMenu />
-          <button
-            id="theme"
-            type="button"
-            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            title={theme === 'light' ? 'Night mode' : 'Day mode'}
-            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-          >
-            {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
-          </button>
-        </div>
-      </header>
-
-      {!isDefiPage && <LuxaVideoAdBanner />}
-
-      {!unknown && seg.length <= 1 && (
-        <HeroBanner
-          isRoot={seg.length === 0}
-          chain={C}
-          searchInput={searchInput}
-          setSearchInput={setSearchInput}
-          handleSearch={handleSearch}
-        />
-      )}
-
-      <main>
+        <main>
         {unknown ? <p>Network not found. <Link to="/">See all networks</Link></p> : (
           <Routes>
             <Route path="/" element={<Networks chains={chains} onSelectChain={chain => selectChain(chain.id)} />} />
@@ -508,7 +498,8 @@ function Shell() {
         hint={searchModal?.hint}
         onClose={() => setSearchModal(null)}
       />
-    </>
+      </div>
+    </div>
   );
 }
 
