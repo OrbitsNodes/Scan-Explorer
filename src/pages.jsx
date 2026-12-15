@@ -1742,9 +1742,23 @@ export function Account() {
     ]);
 
     const balances = b.balances || [];
-    const traces = balances.some(x => x.denom.startsWith('ibc/'))
-      ? (await api('/ibc/apps/transfer/v1/denom_traces?pagination.limit=1000')).denom_traces || []
-      : [];
+    let traces = [];
+    if (balances.some(x => x.denom.startsWith('ibc/'))) {
+      try {
+        const res = await api('/ibc/apps/transfer/v1/denom_traces?pagination.limit=1000');
+        traces = res?.denom_traces || [];
+      } catch {
+        try {
+          const v2 = await api('/ibc/apps/transfer/v1/denoms?pagination.limit=1000');
+          traces = (v2?.denoms || []).map(d => ({
+            base_denom: d.base,
+            path: (d.trace || []).map(h => `${h.port_id}/${h.channel_id}`).join('/'),
+          }));
+        } catch {
+          traces = [];
+        }
+      }
+    }
     const traceDenoms = new Map(await Promise.all(traces.map(async t => [
       await ibcDenom(`${t.path}/${t.base_denom}`), t.base_denom,
     ])));
