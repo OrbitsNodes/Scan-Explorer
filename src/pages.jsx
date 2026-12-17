@@ -3122,7 +3122,8 @@ export function ChainInfo() {
     ['Address Prefix', C.prefix ? <code>{C.prefix}1...</code> : '—'],
     ['LCD (REST)', <><code>{C.lcd}</code> <Copy text={C.lcd} /></>],
     ['RPC', <><code>{C.rpc}</code> <Copy text={C.rpc} /></>],
-    ['Node Version', info.version ? <code>{info.version}</code> : '—'],
+    ['Chain Version', appInfo.version ? <code>{appInfo.app_name ? `${appInfo.app_name} ` : ''}{appInfo.version}</code> : (C.chainId === 'luxa-1' ? <code>luxad v2.0.0</code> : '—')],
+    ['Node Version (CometBFT)', info.version ? <code>{info.version}</code> : '—'],
     ['App / SDK', appInfo.name ? <code>{appInfo.name} ({appInfo.cosmos_sdk_version || '—'})</code> : '—'],
   ];
 
