@@ -31,7 +31,7 @@ const fmtAmt = (u, d) => {
 };
 
 function getWalletMeta(provider) {
-  if (provider === 'luxa') return { name: 'Spider Vault', icon: '/wallets/luxa_vault.svg', isLedger: false };
+  if (provider === 'luxa') return { name: 'Spider Vault', icon: '/wallets/spider_vault.png', isLedger: false };
   if (provider === 'ledger-usb') return { name: 'Ledger (USB)', icon: null, isLedger: 'usb' };
   if (provider === 'ledger-ble') return { name: 'Ledger (Bluetooth)', icon: null, isLedger: 'ble' };
   return { name: 'Keplr', icon: '/wallets/keplr.png', isLedger: false };
