@@ -135,10 +135,6 @@ function HeroBanner({ isRoot, chain, searchInput, setSearchInput, handleSearch }
             <span className="hk-cyan">multi-chain IBC</span> &amp;{' '}
             <span className="hk-green">non-custodial</span> staking.
           </p>
-
-          <p className="hero-desc">
-            Scan Explorer connects directly to sovereign RPC and LCD endpoints across the Interchain. Inspect live blocks, verify IBC packet flows, compare validator commissions, and delegate directly with Keplr or Spider Vault.
-          </p>
         </>
       ) : (
         <>
