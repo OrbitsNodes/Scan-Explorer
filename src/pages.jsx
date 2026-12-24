@@ -294,6 +294,151 @@ function TerminalContributorNotice() {
   );
 }
 
+export function Networks({ chains: networkList = chains, onSelectChain } = {}) {
+  const [tab, setTab] = useState('All');
+  const [capsMap, setCapsMap] = useState(() => {
+    const init = {};
+    for (const c of networkList) {
+      if (chainCapsCache.has(c.id)) init[c.id] = chainCapsCache.get(c.id);
+    }
+    return init;
+  });
+
+  useEffect(() => {
+    let active = true;
+    networkList.forEach(chain => {
+      if (chainCapsCache.has(chain.id)) return;
+      probeChainOnChain(chain).then(caps => {
+        if (active) setCapsMap(prev => ({ ...prev, [chain.id]: caps }));
+      });
+    });
+    return () => { active = false; };
+  }, [networkList]);
+
+  const mainnets = networkList.filter(chain => (chain.type || 'mainnet') === 'mainnet');
+  const testnets = networkList.filter(chain => chain.type === 'testnet');
+  const visible = tab === 'mainnet' ? mainnets : tab === 'testnet' ? testnets : networkList;
+
+  return (
+    <section className="qstake-section">
+      <div className="qstake-head">
+        <div>
+          <h2 style={{ margin: 0 }}>Networks</h2>
+          <p className="muted" style={{ margin: '4px 0 0' }}>
+            Select a network to stake directly with Keplr or open its block explorer
+          </p>
+        </div>
+        <div className="net-select-box">
+          <label htmlFor="net-filter-select" className="net-select-label">Network</label>
+          <div className="net-select-field">
+            <select
+              id="net-filter-select"
+              value={tab}
+              onChange={e => setTab(e.target.value)}
+              aria-label="Filter networks by type"
+            >
+              <option value="All">All Networks ({networkList.length})</option>
+              <option value="mainnet">Mainnet ({mainnets.length})</option>
+              <option value="testnet">Testnet ({testnets.length})</option>
+            </select>
+            <div className="net-select-icons">
+              {tab !== 'All' && (
+                <button
+                  type="button"
+                  className="net-select-clear"
+                  onClick={() => setTab('All')}
+                  aria-label="Reset network filter"
+                  title="Show All Networks"
+                >
+                  <X size={14} />
+                </button>
+              )}
+              <ChevronsUpDown size={15} className="net-select-chev" aria-hidden="true" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <TerminalContributorNotice />
+
+      {visible.length === 0 ? (
+        <div className="empty-net">
+          <p style={{ margin: 0, fontWeight: 700 }}>No testnet networks configured yet</p>
+          <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>
+            Want to add a Cosmos testnet? Open a Pull Request on{' '}
+            <a href="https://github.com/luxa-network/Scan-Explorer/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+              Contributing Guide
+            </a>{' '}
+            and add an entry with <code>"type": "testnet"</code> to <code>chains.testnet.json</code>.
+          </p>
+        </div>
+      ) : (
+        <div className="qstake-grid">
+          {visible.map(chain => {
+            const isTestnet = chain.type === 'testnet';
+            const caps = capsMap[chain.id] || { loading: true, wasm: false, evm: false, ibc: false, rpc: false };
+            const isHybrid = caps.evm && (caps.wasm || caps.ibc);
+
+            return (
+              <div key={chain.id} className="qstake-card">
+                {isTestnet && <span className="qstake-badge-test">Testnet</span>}
+                <div className="qstake-avatar-wrap">
+                  <img
+                    src={chain.logo || '/logos/logo_luxa.png'}
+                    alt={chain.name}
+                    width={76}
+                    height={76}
+                    className={`qstake-avatar${chain.id === 'luxa' ? ' qstake-avatar-luxa' : ''}`}
+                  />
+                </div>
+
+                <div className="qstake-title">{chain.name}</div>
+                <div className="qstake-sub">{chain.chainId} · {chain.display}</div>
+
+                <div className="qstake-actions">
+                  <Link
+                    to={`/${chain.id}/staking`}
+                    onClick={() => onSelectChain?.(chain)}
+                    className="qstake-btn primary"
+                  >
+                    STAKE NOW
+                  </Link>
+                  <Link
+                    to={`/${chain.id}`}
+                    onClick={() => onSelectChain?.(chain)}
+                    className="qstake-btn secondary"
+                  >
+                    EXPLORER
+                  </Link>
+                </div>
+
+                <div
+                  className="qstake-meta"
+                  title={caps.loading ? 'Probing on-chain modules…' : isHybrid ? 'Hybrid EVM + Cosmos SDK' : 'On-chain verified modules'}
+                >
+                  {caps.evm && (
+                    <>
+                      <span className="qstake-tag on">evm</span>
+                      <span>/</span>
+                    </>
+                  )}
+                  <span className={caps.wasm ? 'qstake-tag on' : 'qstake-tag'}>wasm</span>
+                  <span>/</span>
+                  <span className={caps.ibc ? 'qstake-tag on' : 'qstake-tag'}>ibc</span>
+                  <span>/</span>
+                  <span className={caps.rpc ? 'qstake-tag on' : 'qstake-tag'}>rpc</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const cgCache = new Map();
+
 function PriceChartCard({ chainId, symbol }) {
   const cgId = C.coingeckoId || null;
   const osmosisDenom = C.osmosisDenom || null;
