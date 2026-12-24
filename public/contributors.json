@@ -59,10 +59,16 @@
     "github": "https://github.com/vinjan23",
     "contribution": "LUXA-1 validator & IBC Operator & Professional Infrastructure for the Interchain"
   },
-    {
+  {
     "name": "Sr20de",
     "role": "Validator & RPC Provider",
     "github": "https://github.com/Sr20dem/",
     "contribution": "LUXA-1 validator & public RPC/REST infrastructure"
+  },
+  {
+    "name": "Orbits Nodes",
+    "role": "Validator & IBC Operator",
+    "github": "https://github.com/OrbitsNodes",
+    "contribution": "Independent Cosmos validator, IBC operator & LUXA-1 infrastructure"
   }
 ]
